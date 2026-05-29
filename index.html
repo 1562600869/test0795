@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classical Cryptography Demo</title>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --card: #1a1f35;
+  --accent: #f0b429;
+  --accent-dim: rgba(240,180,41,0.15);
+  --accent-glow: rgba(240,180,41,0.4);
+  --success: #10b981;
+  --error: #ef4444;
+  --text: #e2e8f0;
+  --text-muted: #64748b;
+  --border: #2d3548;
+  --font-mono: 'Courier New', Consolas, monospace;
+  --font-serif: Georgia, 'Times New Roman', serif;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(26,31,53,0.95), rgba(10,14,26,0.95));
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header h1 {
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+.mode-switch {
+  display: flex;
+  gap: 4px;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+}
+.mode-btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-weight: 500;
+}
+.mode-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+.mode-btn:hover:not(.active) {
+  color: var(--text);
+  background: rgba(255,255,255,0.05);
+}
+.cipher-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.cipher-tab {
+  padding: 14px 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.3s;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.cipher-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  text-shadow: 0 0 8px var(--accent-glow);
+}
+.cipher-tab:hover:not(.active) {
+  color: var(--text);
+  background: rgba(255,255,255,0.03);
+}
+.main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 20px 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+}
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.panel-title {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+textarea {
+  width: 100%;
+  min-height: 100px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  padding: 14px;
+  resize: vertical;
+  transition: border-color 0.3s;
+  outline: none;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--text-muted); }
+.params { margin-top: 16px; }
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.param-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  min-width: 50px;
+}
+input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+input[type="text"] {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  padding: 8px 12px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+input[type="text"]:focus { border-color: var(--accent); }
+.param-value {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-size: 0.95rem;
+  min-width: 30px;
+  text-align: center;
+}
+.param-hint {
+  font-size: 0.8rem;
+  color: var(--error);
+  margin-top: 4px;
+  min-height: 1.2em;
+}
+.output-wrap {
+  position: relative;
+}
+.copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.copy-btn.copied {
+  border-color: var(--success);
+  color: var(--success);
+}
+.canvas-panel {
+  grid-column: 1 / -1;
+}
+canvas {
+  width: 100%;
+  border-radius: 8px;
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.challenge-panel {
+  grid-column: 1 / -1;
+  display: none;
+}
+.challenge-panel.visible { display: block; }
+.challenge-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 12px;
+}
+@media (max-width: 900px) {
+  .challenge-content { grid-template-columns: 1fr; }
+}
+.challenge-cipher {
+  font-family: var(--font-mono);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 1.05rem;
+  word-break: break-all;
+  min-height: 60px;
+}
+.challenge-input {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.challenge-input input {
+  flex: 1;
+  min-width: 120px;
+}
+.btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+.btn-accent {
+  background: var(--accent);
+  color: var(--bg);
+}
+.btn-accent:hover {
+  box-shadow: 0 0 16px var(--accent-glow);
+  transform: translateY(-1px);
+}
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-outline:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.score-area {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.score-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 20px;
+  text-align: center;
+  min-width: 90px;
+}
+.score-num {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+.score-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.feedback {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  display: none;
+}
+.feedback.show { display: block; }
+.feedback.correct {
+  background: rgba(16,185,129,0.15);
+  border: 1px solid var(--success);
+  color: var(--success);
+}
+.feedback.wrong {
+  background: rgba(239,68,68,0.15);
+  border: 1px solid var(--error);
+  color: var(--error);
+}
+@keyframes scorePopIn {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); color: var(--success); }
+  100% { transform: scale(1); }
+}
+.score-pop { animation: scorePopIn 0.5s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#x1F510; Classical Cryptography</h1>
+  <div class="mode-switch">
+    <button class="mode-btn active" data-mode="encrypt">Encrypt</button>
+    <button class="mode-btn" data-mode="decrypt">Decrypt</button>
+    <button class="mode-btn" data-mode="challenge">Challenge</button>
+  </div>
+</header>
+
+<div class="cipher-tabs">
+  <button class="cipher-tab active" data-cipher="caesar">Caesar</button>
+  <button class="cipher-tab" data-cipher="vigenere">Vigenere</button>
+  <button class="cipher-tab" data-cipher="railfence">Rail Fence</button>
+  <button class="cipher-tab" data-cipher="morse">Morse Code</button>
+</div>
+
+<div class="main">
+  <div class="panel input-panel">
+    <div class="panel-title">Input</div>
+    <textarea id="inputText" placeholder="Enter text here..."></textarea>
+    <div class="params" id="paramsArea"></div>
+  </div>
+
+  <div class="panel output-panel">
+    <div class="panel-title">Output</div>
+    <div class="output-wrap">
+      <textarea id="outputText" readonly placeholder="Result will appear here..."></textarea>
+      <button class="copy-btn" id="copyBtn">Copy</button>
+    </div>
+  </div>
+
+  <div class="panel canvas-panel">
+    <div class="panel-title">Visualization</div>
+    <canvas id="vizCanvas"></canvas>
+  </div>
+
+  <div class="panel challenge-panel" id="challengePanel">
+    <div class="panel-title">Challenge Mode</div>
+    <div class="challenge-content">
+      <div>
+        <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Ciphertext:</div>
+        <div class="challenge-cipher" id="challengeCipher"></div>
+        <div style="font-size:0.85rem;color:var(--text-muted);margin-top:12px;">Hint: <span id="challengeHint"></span></div>
+      </div>
+      <div>
+        <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Your Answer:</div>
+        <div class="challenge-input">
+          <input type="text" id="challengeInput" placeholder="Enter key/parameter...">
+          <button class="btn btn-accent" id="challengeSubmit">Check</button>
+        </div>
+        <div class="feedback" id="challengeFeedback"></div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-outline" id="challengeNew">New Challenge</button>
+          <button class="btn btn-outline" id="challengeSkip" style="margin-left:8px;">Skip</button>
+        </div>
+      </div>
+    </div>
+    <div class="score-area">
+      <div class="score-box"><div class="score-num" id="scoreCorrect">0</div><div class="score-label">Correct</div></div>
+      <div class="score-box"><div class="score-num" id="scoreTotal">0</div><div class="score-label">Attempts</div></div>
+      <div class="score-box"><div class="score-num" id="scoreRate">0%</div><div class="score-label">Rate</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====================== STATE ====================== */
+const S = {
+  mode: 'encrypt',
+  cipher: 'caesar',
+  shift: 3,
+  vigKey: 'KEY',
+  rails: 3,
+  challenge: null,
+  score: JSON.parse(localStorage.getItem('cryptoScore') || '{"correct":0,"total":0}'),
+  morseFlashIdx: -1,
+  morseFlashTimer: null,
+  morseFlashActive: false,
+  morseFlashDone: false
+};
+
+/* ====================== MORSE MAP ====================== */
+const MORSE = {
+  A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',
+  K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',
+  U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....',
+  '6':'-....','7':'--...','8':'---..','9':'----.'
+};
+const MORSE_REV = {};
+for (const [k,v] of Object.entries(MORSE)) MORSE_REV[v] = k;
+
+/* ====================== PHRASE BANK ====================== */
+const PHRASES = [
+  'THE QUICK BROWN FOX','HELLO WORLD','ATTACK AT DAWN','KNOWLEDGE IS POWER',
+  'SECRET MESSAGE','CRYPTOGRAPHY IS FUN','BREAK THE CODE','HIDDEN CIPHER',
+  'CLASSICAL ENIGMA','SILENT WHISPER','DARK ALGORITHM','GOLDEN KEY',
+  'MIDNIGHT RAID','OPEN SESAME','PRIVATE EYES ONLY','RED ALERT',
+  'SHADOW DANCE','TOP SECRET','UNBREAKABLE SHIELD','WINTER SOLDIER',
+  'XENON FLASH','ZULU TIME','EAGLE HAS LANDED','OPERATION STORM'
+];
+
+/* ====================== CIPHER ALGORITHMS ====================== */
+function caesarEnc(text, shift) {
+  return [...text].map(c => {
+    if (/[A-Z]/.test(c)) return String.fromCharCode(((c.charCodeAt(0)-65+shift)%26+26)%26+65);
+    if (/[a-z]/.test(c)) return String.fromCharCode(((c.charCodeAt(0)-97+shift)%26+26)%26+97);
+    return c;
+  }).join('');
+}
+function caesarDec(text, shift) { return caesarEnc(text, -shift); }
+
+function vigEnc(text, key) {
+  const k = key.toUpperCase().replace(/[^A-Z]/g,'');
+  if (!k.length) return text;
+  let ki = 0;
+  return [...text].map(c => {
+    if (/[A-Za-z]/.test(c)) {
+      const base = c === c.toUpperCase() ? 65 : 97;
+      const shift = k.charCodeAt(ki % k.length) - 65;
+      ki++;
+      return String.fromCharCode(((c.charCodeAt(0)-base+shift)%26+26)%26+base);
+    }
+    return c;
+  }).join('');
+}
+function vigDec(text, key) {
+  const k = key.toUpperCase().replace(/[^A-Z]/g,'');
+  if (!k.length) return text;
+  let ki = 0;
+  return [...text].map(c => {
+    if (/[A-Za-z]/.test(c)) {
+      const base = c === c.toUpperCase() ? 65 : 97;
+      const shift = k.charCodeAt(ki % k.length) - 65;
+      ki++;
+      return String.fromCharCode(((c.charCodeAt(0)-base-shift)%26+26)%26+base);
+    }
+    return c;
+  }).join('');
+}
+
+function getRailPattern(len, rails) {
+  const pat = [];
+  let rail = 0, dir = 1;
+  for (let i = 0; i < len; i++) {
+    pat.push(rail);
+    if (rail === 0) dir = 1;
+    else if (rail === rails - 1) dir = -1;
+    rail += dir;
+  }
+  return pat;
+}
+
+function rfEnc(text, rails) {
+  if (rails < 2) return text;
+  const pat = getRailPattern(text.length, rails);
+  const rows = Array.from({length: rails}, () => []);
+  for (let i = 0; i < text.length; i++) rows[pat[i]].push(text[i]);
+  return rows.flat().join('');
+}
+
+function rfDec(text, rails) {
+  if (rails < 2) return text;
+  const pat = getRailPattern(text.length, rails);
+  const counts = new Array(rails).fill(0);
+  for (const r of pat) counts[r]++;
+  const rows = [];
+  let idx = 0;
+  for (let r = 0; r < rails; r++) {
+    rows.push(text.slice(idx, idx + counts[r]).split(''));
+    idx += counts[r];
+  }
+  const rIdx = new Array(rails).fill(0);
+  return pat.map(r => rows[r][rIdx[r]++]).join('');
+}
+
+function morseEnc(text) {
+  return [...text.toUpperCase()].map(c => {
+    if (c === ' ') return '/';
+    return MORSE[c] || '';
+  }).filter(Boolean).join(' ');
+}
+
+function morseDec(code) {
+  return code.split(' / ').map(word =>
+    word.split(' ').filter(Boolean).map(sym => MORSE_REV[sym] || '').join('')
+  ).join(' ').trim();
+}
+
+/* ====================== CIPHER DISPATCH ====================== */
+function runCipher(input, mode, cipher) {
+  switch (cipher) {
+    case 'caesar': return mode === 'encrypt' ? caesarEnc(input, S.shift) : caesarDec(input, S.shift);
+    case 'vigenere': return mode === 'encrypt' ? vigEnc(input, S.vigKey) : vigDec(input, S.vigKey);
+    case 'railfence': return mode === 'encrypt' ? rfEnc(input, S.rails) : rfDec(input, S.rails);
+    case 'morse': return mode === 'encrypt' ? morseEnc(input) : morseDec(input);
+    default: return input;
+  }
+}
+
+/* ====================== CANVAS SETUP ====================== */
+const canvas = document.getElementById('vizCanvas');
+const ctx = canvas.getContext('2d');
+let cW, cH, dpr;
+
+function resizeCanvas() {
+  dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  cW = rect.width - 42;
+  cH = 460;
+  canvas.width = cW * dpr;
+  canvas.height = cH * dpr;
+  canvas.style.width = cW + 'px';
+  canvas.style.height = cH + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+/* ====================== CANVAS: CAESAR ====================== */
+function drawCaesar() {
+  ctx.clearRect(0, 0, cW, cH);
+  const cx = cW / 2, cy = 210, R1 = 150, R2 = 110;
+  const shift = S.shift;
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#2d3548';
+  ctx.beginPath(); ctx.arc(cx, cy, R1, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, R2, 0, Math.PI*2); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(240,180,41,0.08)';
+  ctx.beginPath(); ctx.arc(cx, cy, R2, 0, Math.PI*2); ctx.fill();
+
+  for (let i = 0; i < 26; i++) {
+    const a = -Math.PI/2 + (i/26)*Math.PI*2;
+    const x1 = cx + Math.cos(a)*R1, y1 = cy + Math.sin(a)*R1;
+    const x2 = cx + Math.cos(a)*(R1-12), y2 = cy + Math.sin(a)*(R1-12);
+
+    ctx.strokeStyle = '#2d3548';
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+
+    const tx = cx + Math.cos(a)*(R1+18), ty = cy + Math.sin(a)*(R1+18);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(alpha[i], tx, ty);
+
+    const si = (i + shift) % 26;
+    const sa = -Math.PI/2 + (si/26)*Math.PI*2;
+    const ix = cx + Math.cos(sa)*(R2-18), iy = cy + Math.sin(sa)*(R2-18);
+    ctx.fillStyle = '#f0b429';
+    ctx.font = 'bold 13px ' + getComputedStyle(document.body).fontFamily;
+    ctx.fillText(alpha[i], ix, iy);
+
+    ctx.strokeStyle = 'rgba(240,180,41,0.2)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x2,y2);
+    ctx.lineTo(cx + Math.cos(sa)*(R2+2), cy + Math.sin(sa)*(R2+2));
+    ctx.stroke();
+    ctx.lineWidth = 2;
+  }
+
+  ctx.fillStyle = '#f0b429';
+  ctx.font = 'bold 22px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('Shift: ' + shift, cx, cy);
+
+  const tableY = 400, cellW = Math.min(28, (cW-40)/26);
+  const tableX = (cW - cellW*26)/2;
+  ctx.font = '11px ' + getComputedStyle(document.body).fontFamily;
+  for (let i = 0; i < 26; i++) {
+    const si = (i+shift)%26;
+    const x = tableX + i*cellW;
+    ctx.fillStyle = '#64748b'; ctx.textAlign = 'center';
+    ctx.fillText(alpha[i], x+cellW/2, tableY);
+    ctx.fillStyle = '#f0b429';
+    ctx.fillText(alpha[si], x+cellW/2, tableY+16);
+    ctx.strokeStyle = 'rgba(240,180,41,0.15)';
+    ctx.strokeRect(x, tableY-10, cellW, 30);
+  }
+}
+
+/* ====================== CANVAS: VIGENERE ====================== */
+function drawVigenere() {
+  ctx.clearRect(0, 0, cW, cH);
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const key = S.vigKey.toUpperCase().replace(/[^A-Z]/g,'');
+  const input = document.getElementById('inputText').value.toUpperCase().replace(/[^A-Z]/g,'');
+  const cellW = Math.min(20, (cW-80)/28);
+  const cellH = 18;
+  const ox = (cW - cellW*27)/2, oy = 10;
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '10px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = '#f0b429';
+  ctx.fillText('▼', ox, oy+4);
+  for (let c = 0; c < 26; c++) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(alpha[c], ox+(c+1)*cellW+cellW/2, oy+6);
+  }
+
+  for (let r = 0; r < 26; r++) {
+    const ry = oy + (r+1)*cellH;
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(alpha[r], ox+cellW/2, ry+cellH/2-1);
+
+    const isKeyCol = key.includes(alpha[r]);
+    if (isKeyCol) {
+      ctx.fillStyle = 'rgba(240,180,41,0.08)';
+      ctx.fillRect(ox+cellW, ry, 26*cellW, cellH);
+    }
+
+    for (let c = 0; c < 26; c++) {
+      const cx2 = ox+(c+1)*cellW, cy2 = ry;
+      const letter = alpha[(r+c)%26];
+
+      const isKeyCol2 = key.includes(alpha[c]);
+      let bg = null;
+      if (isKeyCol2 && r === 0) bg = 'rgba(240,180,41,0.12)';
+      if (isKeyCol2) {
+        ctx.fillStyle = 'rgba(240,180,41,0.06)';
+        ctx.fillRect(cx2, cy2, cellW, cellH);
+      }
+
+      ctx.fillStyle = isKeyCol2 ? '#f0b429' : '#94a3b8';
+      ctx.font = (isKeyCol2 ? 'bold ' : '') + '9px ' + getComputedStyle(document.body).fontFamily;
+      ctx.fillText(letter, cx2+cellW/2, cy2+cellH/2-1);
+    }
+  }
+
+  if (key && input) {
+    let ki = 0;
+    for (let i = 0; i < Math.min(input.length, 20); i++) {
+      if (/[A-Z]/.test(input[i])) {
+        const pi = alpha.indexOf(input[i]);
+        const kr = alpha.indexOf(key[ki % key.length]);
+        const result = alpha[(pi+kr)%26];
+
+        const hx = ox+(pi+1)*cellW, hy = oy+(kr+1)*cellH;
+        ctx.fillStyle = 'rgba(16,185,129,0.25)';
+        ctx.fillRect(hx, hy, cellW, cellH);
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(hx, hy, cellW, cellH);
+
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 9px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText(result, hx+cellW/2, hy+cellH/2-1);
+
+        ki++;
+      }
+    }
+  }
+
+  if (key) {
+    const infoY = oy + 28*cellH + 16;
+    ctx.fillStyle = '#f0b429';
+    ctx.font = '13px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'left';
+    ctx.fillText('Key: ' + key, ox, infoY);
+    if (input) {
+      let ki=0, res='';
+      for (const ch of input) {
+        if (/[A-Z]/.test(ch)) {
+          const pi=alpha.indexOf(ch), kr=alpha.indexOf(key[ki%key.length]);
+          res+=alpha[(pi+kr)%26]; ki++;
+        } else res+=ch;
+      }
+      ctx.fillStyle = '#10b981';
+      ctx.fillText('→ ' + res, ox+80, infoY);
+    }
+  }
+}
+
+/* ====================== CANVAS: RAIL FENCE ====================== */
+function drawRailFence() {
+  ctx.clearRect(0, 0, cW, cH);
+  const text = document.getElementById('inputText').value || '';
+  const rails = S.rails;
+  if (!text.length) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '16px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Enter text to visualize the zigzag pattern', cW/2, cH/2);
+    return;
+  }
+
+  const maxChars = Math.min(text.length, 40);
+  const display = text.slice(0, maxChars);
+  const pat = getRailPattern(display.length, rails);
+  const padX = 50, padTop = 30, padBot = 90;
+  const rowH = Math.min(50, (cH - padTop - padBot) / (rails - 1 || 1));
+  const colW = Math.min(36, (cW - padX*2) / (display.length - 1 || 1));
+
+  for (let r = 0; r < rails; r++) {
+    const y = padTop + r * rowH;
+    ctx.strokeStyle = 'rgba(100,116,139,0.2)';
+    ctx.setLineDash([4,4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padX-20,y); ctx.lineTo(padX+(display.length-1)*colW+20,y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('R'+r, padX-26, y);
+  }
+
+  ctx.strokeStyle = 'rgba(240,180,41,0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < display.length; i++) {
+    const x = padX + i*colW, y = padTop + pat[i]*rowH;
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  const output = S.mode==='encrypt' ? rfEnc(text, rails) : rfDec(text, rails);
+  const outChars = output.slice(0, maxChars);
+  const railColors = ['#f0b429','#10b981','#6366f1','#ec4899','#14b8a6','#f97316','#8b5cf6','#ef4444','#06b6d4','#84cc16'];
+
+  for (let i = 0; i < display.length; i++) {
+    const x = padX + i*colW, y = padTop + pat[i]*rowH;
+    ctx.fillStyle = 'rgba(26,31,53,0.9)';
+    ctx.beginPath(); ctx.arc(x,y,14,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = railColors[pat[i] % railColors.length];
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x,y,14,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 12px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(display[i], x, y);
+  }
+
+  const readY = cH - padBot + 20;
+  ctx.fillStyle = '#64748b';
+  ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText('Reading by rows:', padX, readY);
+
+  let rx = padX;
+  for (let r = 0; r < rails; r++) {
+    const railChars = [];
+    for (let i = 0; i < display.length; i++) {
+      if (pat[i]===r) railChars.push({ch:display[i], idx:i});
+    }
+    if (!railChars.length) continue;
+    ctx.fillStyle = railColors[r % railColors.length];
+    ctx.font = 'bold 13px ' + getComputedStyle(document.body).fontFamily;
+    for (const rc of railChars) {
+      ctx.fillText(rc.ch, rx, readY+22);
+      rx += 16;
+      if (rx > cW-30) break;
+    }
+    rx += 8;
+    if (rx > cW-30) break;
+  }
+
+  ctx.fillStyle = '#f0b429';
+  ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+  ctx.fillText('Rails: '+rails, padX, readY+48);
+}
+
+/* ====================== CANVAS: MORSE ====================== */
+function drawMorse() {
+  ctx.clearRect(0, 0, cW, cH);
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const cols = 6, cellW = (cW-40)/cols;
+  const rows = Math.ceil(alpha.length/cols);
+  const cellH = Math.min(38, (cH-180)/rows);
+  const ox = 20, oy = 10;
+
+  for (let i = 0; i < alpha.length; i++) {
+    const col = i%cols, row = Math.floor(i/cols);
+    const x = ox+col*cellW, y = oy+row*cellH;
+    const letter = alpha[i], code = MORSE[letter];
+
+    ctx.fillStyle = 'rgba(26,31,53,0.6)';
+    ctx.fillRect(x+1, y+1, cellW-2, cellH-2);
+    ctx.strokeStyle = '#2d3548'; ctx.lineWidth=1;
+    ctx.strokeRect(x+1, y+1, cellW-2, cellH-2);
+
+    ctx.fillStyle = '#f0b429';
+    ctx.font = 'bold 14px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(letter, x+16, y+cellH/2);
+
+    const dotW = 6, dashW = 18, gap = 4;
+    let sx = x+34;
+    const morseW = code.length*dotW + (code.split('').filter(c=>c==='-').length)*(dashW-dotW) + (code.length-1)*gap;
+    const startX = x+cellW-8-morseW;
+
+    for (let j = 0; j < code.length; j++) {
+      const w = code[j]==='.' ? dotW : dashW;
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(startX+j*(dotW+gap)+(code.slice(0,j).split('').filter(c=>c==='-').length)*(dashW-dotW), y+cellH/2-3, w, 6);
+    }
+  }
+
+  const input = document.getElementById('inputText').value.toUpperCase();
+  const output = document.getElementById('outputText').value;
+  if (output) {
+    const flashY = oy + rows*cellH + 20;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('Signal:', ox, flashY);
+
+    const symbols = output.replace(/ /g,'').split('');
+    const symW = Math.min(14, (cW-40)/Math.max(symbols.length,1));
+    let sx = ox;
+    const flashRow = flashY + 22;
+
+    for (let i = 0; i < symbols.length; i++) {
+      const sym = symbols[i];
+      if (sym === '/') {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '14px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'center';
+        ctx.fillText('/', sx+6, flashRow+6);
+        sx += 14; continue;
+      }
+      const isDot = sym === '.';
+      const w = isDot ? 8 : 22;
+      const isFlash = i === S.morseFlashIdx;
+      ctx.fillStyle = isFlash ? '#f0b429' : (isDot ? '#10b981' : '#10b981');
+      if (isFlash) {
+        ctx.shadowColor = '#f0b429'; ctx.shadowBlur = 12;
+      }
+      const r = isDot ? 4 : 0;
+      if (isDot) {
+        ctx.beginPath(); ctx.arc(sx+w/2, flashRow+8, 4, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.fillRect(sx, flashRow+4, w, 8);
+      }
+      ctx.shadowBlur = 0;
+      sx += w + 6;
+      if (sx > cW-20) break;
+    }
+
+    if (output && !S.morseFlashActive) {
+      startMorseFlash(output);
+    } else if (!output) {
+      stopMorseFlash();
+    }
+  }
+}
+
+function startMorseFlash(morseStr) {
+  stopMorseFlash();
+  S.morseFlashActive = true;
+  const symbols = morseStr.split('');
+  let idx = 0;
+  function tick() {
+    S.morseFlashIdx = idx;
+    drawMorse();
+    if (idx < symbols.length - 1) {
+      const delay = symbols[idx]==='/' ? 400 : (symbols[idx]==='.' ? 200 : 400);
+      idx++;
+      S.morseFlashTimer = setTimeout(tick, delay);
+    } else {
+      S.morseFlashIdx = -1;
+      S.morseFlashActive = false;
+      S.morseFlashDone = true;
+      S.morseFlashTimer = setTimeout(() => drawMorse(), 800);
+    }
+  }
+  S.morseFlashTimer = setTimeout(tick, 300);
+}
+
+function stopMorseFlash() {
+  if (S.morseFlashTimer) { clearTimeout(S.morseFlashTimer); S.morseFlashTimer = null; }
+  S.morseFlashIdx = -1;
+  S.morseFlashActive = false;
+}
+
+/* ====================== CANVAS DISPATCH ====================== */
+function drawViz() {
+  stopMorseFlash();
+  switch (S.cipher) {
+    case 'caesar': drawCaesar(); break;
+    case 'vigenere': drawVigenere(); break;
+    case 'railfence': drawRailFence(); break;
+    case 'morse': drawMorse(); break;
+  }
+}
+
+/* ====================== PARAMS UI ====================== */
+function renderParams() {
+  const area = document.getElementById('paramsArea');
+  let html = '';
+  switch (S.cipher) {
+    case 'caesar':
+      html = `<div class="param-row"><span class="param-label">Shift</span>
+        <input type="range" id="shiftSlider" min="0" max="25" value="${S.shift}">
+        <span class="param-value" id="shiftVal">${S.shift}</span></div>`;
+      break;
+    case 'vigenere':
+      html = `<div class="param-row"><span class="param-label">Key</span>
+        <input type="text" id="vigKeyInput" value="${S.vigKey}" placeholder="Enter key..." style="flex:1;"></div>
+        <div class="param-hint" id="vigKeyHint"></div>`;
+      break;
+    case 'railfence':
+      html = `<div class="param-row"><span class="param-label">Rails</span>
+        <input type="range" id="railsSlider" min="2" max="10" value="${S.rails}">
+        <span class="param-value" id="railsVal">${S.rails}</span></div>`;
+      break;
+    case 'morse':
+      html = `<div style="font-size:0.85rem;color:var(--text-muted);">No additional parameters needed</div>`;
+      break;
+  }
+  area.innerHTML = html;
+  bindParams();
+}
+
+function bindParams() {
+  const ss = document.getElementById('shiftSlider');
+  if (ss) ss.oninput = () => { S.shift = +ss.value; document.getElementById('shiftVal').textContent = S.shift; processInput(); };
+  const vk = document.getElementById('vigKeyInput');
+  if (vk) vk.oninput = () => {
+    const hint = document.getElementById('vigKeyHint');
+    if (/[^A-Za-z]/.test(vk.value)) {
+      vk.value = vk.value.replace(/[^A-Za-z]/g, '');
+      if (hint) hint.textContent = '密钥只能包含字母';
+    } else {
+      if (hint) hint.textContent = '';
+    }
+    S.vigKey = vk.value;
+    processInput();
+  };
+  const rs = document.getElementById('railsSlider');
+  if (rs) rs.oninput = () => { S.rails = +rs.value; document.getElementById('railsVal').textContent = S.rails; processInput(); };
+}
+
+/* ====================== PROCESS INPUT ====================== */
+function processInput() {
+  const input = document.getElementById('inputText').value;
+  const output = input ? runCipher(input, S.mode, S.cipher) : '';
+  document.getElementById('outputText').value = output;
+  drawViz();
+}
+
+/* ====================== CHALLENGE ====================== */
+function randInt(a, b) { return a + Math.floor(Math.random()*(b-a+1)); }
+function randKey() {
+  const len = randInt(2,5);
+  let k='';
+  for(let i=0;i<len;i++) k+=String.fromCharCode(65+randInt(0,25));
+  return k;
+}
+
+function newChallenge() {
+  const phrase = PHRASES[randInt(0, PHRASES.length-1)];
+  const cipher = S.cipher;
+  let key, cipherText, hint, answer;
+  switch (cipher) {
+    case 'caesar': {
+      key = randInt(1,25);
+      cipherText = caesarEnc(phrase, key);
+      hint = `Caesar cipher, shift is between 1-25`;
+      answer = String(key);
+      break;
+    }
+    case 'vigenere': {
+      key = randKey();
+      cipherText = vigEnc(phrase, key);
+      hint = `Vigenère cipher, key is ${key.length} letters long`;
+      answer = key;
+      break;
+    }
+    case 'railfence': {
+      key = randInt(2, 6);
+      cipherText = rfEnc(phrase, key);
+      hint = `Rail Fence cipher, rails between 2-6`;
+      answer = String(key);
+      break;
+    }
+    case 'morse': {
+      cipherText = morseEnc(phrase);
+      hint = `Morse code, decode the message`;
+      answer = phrase;
+      break;
+    }
+  }
+  S.challenge = { cipher, key, cipherText, hint, answer, phrase };
+  document.getElementById('challengeCipher').textContent = cipherText;
+  document.getElementById('challengeHint').textContent = hint;
+  document.getElementById('challengeInput').value = '';
+  const fb = document.getElementById('challengeFeedback');
+  fb.className = 'feedback'; fb.style.display = 'none';
+}
+
+function checkChallenge() {
+  if (!S.challenge) return;
+  const guess = document.getElementById('challengeInput').value.trim().toUpperCase();
+  const correct = guess === S.challenge.answer.toUpperCase();
+  S.score.total++;
+  if (correct) S.score.correct++;
+  localStorage.setItem('cryptoScore', JSON.stringify(S.score));
+  updateScoreDisplay(correct);
+
+  const ch = S.challenge;
+  let answerInfo;
+  switch (ch.cipher) {
+    case 'caesar': answerInfo = `位移量 = ${ch.answer}，明文: ${ch.phrase}`; break;
+    case 'vigenere': answerInfo = `密钥 = ${ch.answer}，明文: ${ch.phrase}`; break;
+    case 'railfence': answerInfo = `栏数 = ${ch.answer}，明文: ${ch.phrase}`; break;
+    case 'morse': answerInfo = `明文: ${ch.phrase}`; break;
+    default: answerInfo = `答案: ${ch.answer}，明文: ${ch.phrase}`;
+  }
+
+  const fb = document.getElementById('challengeFeedback');
+  fb.style.display = 'block';
+  fb.className = 'feedback show ' + (correct ? 'correct' : 'wrong');
+  fb.textContent = correct
+    ? '正确！干得漂亮！' + answerInfo
+    : '错误！' + answerInfo;
+}
+
+function updateScoreDisplay(animated) {
+  const ce = document.getElementById('scoreCorrect');
+  const te = document.getElementById('scoreTotal');
+  const re = document.getElementById('scoreRate');
+  ce.textContent = S.score.correct;
+  te.textContent = S.score.total;
+  re.textContent = S.score.total ? Math.round(S.score.correct/S.score.total*100)+'%' : '0%';
+  if (animated) {
+    ce.classList.remove('score-pop');
+    void ce.offsetWidth;
+    ce.classList.add('score-pop');
+  }
+}
+
+/* ====================== EVENT BINDING ====================== */
+function init() {
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      S.mode = btn.dataset.mode;
+      document.getElementById('challengePanel').classList.toggle('visible', S.mode==='challenge');
+      if (S.mode==='challenge') newChallenge();
+      processInput();
+    };
+  });
+
+  document.querySelectorAll('.cipher-tab').forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll('.cipher-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      S.cipher = tab.dataset.cipher;
+      renderParams();
+      processInput();
+      if (S.mode==='challenge') newChallenge();
+    };
+  });
+
+  document.getElementById('inputText').oninput = processInput;
+
+  document.getElementById('copyBtn').onclick = () => {
+    const out = document.getElementById('outputText');
+    if (!out.value) return;
+    navigator.clipboard.writeText(out.value).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  };
+
+  document.getElementById('challengeSubmit').onclick = checkChallenge;
+  document.getElementById('challengeInput').onkeydown = e => { if (e.key==='Enter') checkChallenge(); };
+  document.getElementById('challengeNew').onclick = newChallenge;
+  document.getElementById('challengeSkip').onclick = () => {
+    if (S.challenge) {
+      const ch = S.challenge;
+      let answerInfo;
+      switch (ch.cipher) {
+        case 'caesar': answerInfo = `位移量 = ${ch.answer}，明文: ${ch.phrase}`; break;
+        case 'vigenere': answerInfo = `密钥 = ${ch.answer}，明文: ${ch.phrase}`; break;
+        case 'railfence': answerInfo = `栏数 = ${ch.answer}，明文: ${ch.phrase}`; break;
+        case 'morse': answerInfo = `明文: ${ch.phrase}`; break;
+        default: answerInfo = `答案: ${ch.answer}，明文: ${ch.phrase}`;
+      }
+      const fb = document.getElementById('challengeFeedback');
+      fb.style.display = 'block';
+      fb.className = 'feedback show wrong';
+      fb.textContent = '跳过！' + answerInfo;
+      S.score.total++;
+      localStorage.setItem('cryptoScore', JSON.stringify(S.score));
+      updateScoreDisplay(false);
+    }
+    newChallenge();
+  };
+
+  window.addEventListener('resize', () => { resizeCanvas(); drawViz(); });
+
+  renderParams();
+  updateScoreDisplay(false);
+  resizeCanvas();
+  processInput();
+}
+
+init();
+</script>
+</body>
+</html>
